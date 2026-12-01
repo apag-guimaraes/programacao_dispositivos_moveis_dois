@@ -4493,6 +4493,156 @@ class PermissaoNegadaDialogFragment : DialogFragment() {
 }
 
 
+== Exemplo banco ROOM relacionamento 1:1
+
+- AppDatabase.java
+[source,java]
+
+import android.content.Context;
+import androidx.room.Database;
+import androidx.room.Room;
+import androidx.room.RoomDatabase;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+@Database(entities = {User.class}, version = 1, exportSchema = false)
+public abstract class AppDatabase extends RoomDatabase {
+    public abstract UserDao userDao();
+    private static volatile AppDatabase instancia;
+    public static final ExecutorService executor = Executors.newSingleThreadExecutor();
+    public static AppDatabase get(Context context) {
+        if (instancia == null) {
+            synchronized (AppDatabase.class) {
+                if (instancia == null) {
+                    instancia = Room.databaseBuilder(
+                            context.getApplicationContext(),
+                            AppDatabase.class,
+                            "cadastro.db"
+                    ).build();
+                }
+            }
+        }
+        return instancia;
+    }
+}
+
+- CarregarCallback.java
+[source,java]
+import java.util.List;
+public interface CarregarCallback {
+    void onResultado(List<String> linhas);
+}
+
+- SalvarCallback.java
+[source,java]
+public interface SalvarCallback {
+    void onSucesso();
+    void onErro(String mensagem);
+}
+
+- User.java
+[source,java]
+
+import androidx.annotation.NonNull;
+import androidx.room.Entity;
+import androidx.room.PrimaryKey;
+@Entity(tableName = "usuarios")
+public class User {
+    @PrimaryKey(autoGenerate = true)
+    private int id;
+    @NonNull
+    private final String nome;
+    @NonNull
+    private final String email;
+    public User(@NonNull String nome, @NonNull String email) {
+        this.nome = nome;
+        this.email = email;
+    }
+    public int getId() {
+        return id;
+    }
+    public void setId(int id) {
+        this.id = id;
+    }
+    @NonNull
+    public String getNome() {
+        return nome;
+    }
+    @NonNull
+    public String getEmail() {
+        return email;
+    }
+}
+
+- UserController.java
+[source,java]
+
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Patterns;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executor;
+public class UserController {
+    private final UserDao dao;
+    private final Executor executor;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    public UserController(UserDao dao, Executor executor) {
+        this.dao = dao;
+        this.executor = executor;
+    }
+    public void salvar(String nome, String email, SalvarCallback callback) {
+        final String nomeLimpo = nome.trim();
+        final String emailLimpo = email.trim();
+
+        if (nomeLimpo.isEmpty()) {
+            callback.onErro("Informe o nome.");
+            return;
+        }
+        if (!Patterns.EMAIL_ADDRESS.matcher(emailLimpo).matches()) {
+            callback.onErro("E-mail inválido.");
+            return;
+        }
+        executor.execute(() -> {
+            dao.inserir(new User(nomeLimpo, emailLimpo));
+            mainHandler.post(callback::onSucesso);
+        });
+    }
+    public void carregar(CarregarCallback callback) {
+        executor.execute(() -> {
+            List<User> usuarios = dao.listar();
+            List<String> linhas = formatar(usuarios);
+            mainHandler.post(() -> callback.onResultado(linhas));
+        });
+    }
+    private List<String> formatar(List<User> usuarios) {
+        List<String> linhas = new ArrayList<>();
+        for (User usuario : usuarios) {
+            linhas.add(usuario.getNome() + "\n" + usuario.getEmail());
+        }
+        return linhas;
+    }
+}
+
+- UserDao.java
+[source,java]
+
+import androidx.room.Dao;
+import androidx.room.Insert;
+import androidx.room.Query;
+import java.util.List;
+@Dao
+public interface UserDao {
+    @Insert
+    void inserir(User user);
+    @Query("SELECT * FROM usuarios ORDER BY id DESC")
+    List<User> listar();
+}
+
+
+
+
+
+
 
 
 
