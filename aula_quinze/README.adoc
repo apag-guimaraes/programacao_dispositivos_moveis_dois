@@ -4497,7 +4497,6 @@ class PermissaoNegadaDialogFragment : DialogFragment() {
 
 - AppDatabase.java
 [source,java]
-
 import android.content.Context;
 import androidx.room.Database;
 import androidx.room.Room;
@@ -4541,7 +4540,6 @@ public interface SalvarCallback {
 
 - User.java
 [source,java]
-
 import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
@@ -4575,7 +4573,6 @@ public class User {
 
 - UserController.java
 [source,java]
-
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Patterns;
@@ -4625,7 +4622,6 @@ public class UserController {
 
 - UserDao.java
 [source,java]
-
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
